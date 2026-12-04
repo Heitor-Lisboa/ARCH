@@ -1,7 +1,7 @@
 from django import forms
 from django.core.exceptions import ValidationError
 
-from .models import Categoria, Item, Movimentacao
+from .models import Categoria, Item, Movimentacao, Perda
 
 
 class CategoriaForm(forms.ModelForm):
@@ -101,4 +101,35 @@ class MovimentacaoForm(forms.ModelForm):
                 dados['item'] = dados['emprestimo'].item  # a devolução herda o item do empréstimo
             else:
                 self.add_error('emprestimo', 'Escolha o empréstimo que está sendo devolvido.')
+        return dados
+
+
+class PerdaForm(forms.ModelForm):
+    """A perda sempre pertence a um empréstimo em aberto: o item vem dele e a quantidade não passa do que falta devolver."""
+
+    class Meta:
+        model = Perda
+        fields = ['emprestimo', 'quantidade', 'justificativa']
+        widgets = {'justificativa': forms.Textarea(attrs={'rows': 3})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        abertos = [m.pk for m in Movimentacao.objects.filter(tipo='S') if m.pendente > 0]
+        campo = self.fields['emprestimo']
+        campo.required = True
+        campo.help_text = ''
+        campo.queryset = Movimentacao.objects.filter(pk__in=abertos).select_related('item')
+        campo.empty_label = 'Selecione o empréstimo'
+        campo.label_from_instance = lambda m: f'{m.item.nome} - {m.emprestado_a} - pendente: {m.pendente}'
+
+    def clean_quantidade(self):
+        quantidade = self.cleaned_data['quantidade']
+        if quantidade < 1:
+            raise ValidationError('A quantidade deve ser pelo menos 1.')
+        return quantidade
+
+    def clean(self):
+        dados = super().clean()
+        if dados.get('emprestimo'):
+            self.instance.item = dados['emprestimo'].item  # a perda herda o item do empréstimo
         return dados

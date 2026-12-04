@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import Sum
@@ -46,14 +47,20 @@ class Item(models.Model):
             movs = movs.exclude(pk=ignorar)
         return movs.aggregate(s=Sum('quantidade'))['s'] or 0
 
+    def _perdido_em_emprestimos(self):
+        """Unidades perdidas que estavam emprestadas (já não voltarão, então deixam de contar como emprestadas)."""
+        return self.perdas.filter(emprestimo__isnull=False).aggregate(s=Sum('quantidade'))['s'] or 0
+
     @property
     def emprestado(self):
-        """Unidades que saíram e ainda não voltaram."""
-        return self._soma('S') - self._soma('E') if self.pk else 0
+        """Unidades que saíram e ainda não voltaram nem foram dadas como perdidas."""
+        if not self.pk:
+            return 0
+        return self._soma('S') - self._soma('E') - self._perdido_em_emprestimos()
 
     def disponivel_sem(self, mov_pk=None):
         """Quanto estaria livre se a saída `mov_pk` não existisse (usado ao editar um empréstimo)."""
-        return self.quantidade_total - (self._soma('S', mov_pk) - self._soma('E'))
+        return self.quantidade_total - (self._soma('S', mov_pk) - self._soma('E') - self._perdido_em_emprestimos())
 
     def save(self, *args, **kwargs):
         self.quantidade_disponivel = max(self.quantidade_total - self.emprestado, 0)
@@ -96,6 +103,11 @@ class Movimentacao(models.Model):
     )
 
     data_hora = models.DateTimeField(auto_now_add=True)
+    # Moderador responsável pelo registro (RF07 e RN07). Preenchido pela view, não pelo formulário.
+    registrado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='+', editable=False, verbose_name='registrado por'
+    )
 
     class Meta:
         ordering = ['-data_hora']
@@ -104,11 +116,15 @@ class Movimentacao(models.Model):
         return f"{self.get_tipo_display()} - {self.item.nome} ({self.quantidade})"
 
     @property
+    def perdido(self):
+        return self.perdas.aggregate(s=Sum('quantidade'))['s'] or 0
+
+    @property
     def pendente(self):
         if self.tipo != self.SAIDA:
             return 0
         devolvido = self.devolucoes.aggregate(s=Sum('quantidade'))['s'] or 0
-        return max(self.quantidade - devolvido, 0)
+        return max(self.quantidade - devolvido - self.perdido, 0)
 
     @property
     def dias_atraso(self):
@@ -121,7 +137,7 @@ class Movimentacao(models.Model):
         if self.tipo != self.SAIDA:
             return ''
         if self.pendente == 0:
-            return 'Devolvido'
+            return 'Perdido' if self.perdido else 'Devolvido'
         return 'Atrasado' if self.dias_atraso > 0 else 'Em dia'
 
     @property
@@ -143,9 +159,9 @@ class Movimentacao(models.Model):
                 raise ValidationError({'quantidade': f'Só há {max(livre, 0)} unidade(s) disponível(is).'})
 
             if self.pk:
-                devolvido = self.devolucoes.aggregate(s=Sum('quantidade'))['s'] or 0
-                if self.quantidade < devolvido:
-                    raise ValidationError({'quantidade': f'{devolvido} unidade(s) deste empréstimo já foram devolvidas.'})
+                baixado = (self.devolucoes.aggregate(s=Sum('quantidade'))['s'] or 0) + self.perdido
+                if self.quantidade < baixado:
+                    raise ValidationError({'quantidade': f'{baixado} unidade(s) deste empréstimo já foram devolvidas ou perdidas.'})
 
         elif self.tipo == self.ENTRADA:
             if not self.emprestimo_id:
@@ -154,7 +170,7 @@ class Movimentacao(models.Model):
                 raise ValidationError({'emprestimo': 'Esse empréstimo é de outro item.'})
 
             ja_devolvido = self.emprestimo.devolucoes.exclude(pk=self.pk).aggregate(s=Sum('quantidade'))['s'] or 0
-            falta = self.emprestimo.quantidade - ja_devolvido
+            falta = self.emprestimo.quantidade - ja_devolvido - self.emprestimo.perdido
             if self.quantidade > falta:
                 raise ValidationError({'quantidade': f'Só faltam {falta} unidade(s) para devolver neste empréstimo.'})
 
@@ -165,6 +181,42 @@ class Movimentacao(models.Model):
         else:
             self.data_prevista = None
         super().save(*args, **kwargs)
+
+
+class Perda(models.Model):
+    """Item perdido ou não devolvido (RF11). Reduz a quantidade total do item."""
+    item = models.ForeignKey(Item, on_delete=models.PROTECT, related_name='perdas')
+    emprestimo = models.ForeignKey(
+        Movimentacao, null=True, blank=True, on_delete=models.PROTECT, related_name='perdas',
+        limit_choices_to={'tipo': 'S'}, verbose_name='empréstimo',
+        help_text='Deixe em branco se o item estava no estoque (não emprestado).'
+    )
+    quantidade = models.PositiveIntegerField()
+    justificativa = models.TextField()
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    data_hora = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-data_hora']
+
+    def __str__(self):
+        return f'Perda: {self.item.nome} ({self.quantidade})'
+
+    @property
+    def pessoa(self):
+        return self.emprestimo.emprestado_a if self.emprestimo_id else ''
+
+    def clean(self):
+        if self.quantidade is None:
+            return
+        if self.emprestimo_id:
+            pendente = self.emprestimo.pendente
+            if self.quantidade > pendente:
+                raise ValidationError({'quantidade': f'Só restam {pendente} unidade(s) a devolver neste empréstimo.'})
+        elif self.item_id:
+            livre = self.item.quantidade_disponivel
+            if self.quantidade > livre:
+                raise ValidationError({'quantidade': f'Só há {livre} unidade(s) disponível(is) em estoque.'})
 
 
 # Qualquer criação, edição ou exclusão de movimentação recalcula o estoque do item.

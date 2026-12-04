@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}ARCH - Perdas{% endblock %}
+{% block page_title %}Perdas{% endblock %}
+
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/itens.css' %}">{% endblock %}
+
+{% block content %}
+<section class="content-toolbar">
+    <div class="action-buttons">
+        {% if perm.registrar_perda %}
+        <a href="{% url 'perda_nova' %}" class="btn-download"><i class="fa-solid fa-plus"></i> Registrar perda</a>
+        {% endif %}
+        <a href="{% url 'movimentacoes' %}" class="btn-secondary"><i class="fa-solid fa-arrow-left"></i> Voltar às movimentações</a>
+    </div>
+</section>
+
+<section class="table-card">
+    <table class="arch-table">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Qtd.</th>
+                <th>Pessoa</th>
+                <th>Justificativa</th>
+                <th>Data/Hora</th>
+                <th>Registrado por</th>
+                {% if perm.registrar_perda %}<th>Ações</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in perdas %}
+            <tr>
+                <td>{{ p.item.nome }}</td>
+                <td>{{ p.quantidade }}</td>
+                <td>{{ p.pessoa|default:"—" }}</td>
+                <td>{{ p.justificativa }}</td>
+                <td>{{ p.data_hora|date:"d/m/Y H:i" }}</td>
+                <td>{% if p.usuario %}{{ p.usuario.first_name|default:p.usuario.username }}{% else %}—{% endif %}</td>
+                {% if perm.registrar_perda %}
+                <td class="row-actions">
+                    <a href="{% url 'perda_desfazer' p.pk %}" title="Desfazer (item encontrado)"><i class="fa-solid fa-rotate-left"></i></a>
+                </td>
+                {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="7" style="text-align: center;">Nenhuma perda registrada.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endblock %}

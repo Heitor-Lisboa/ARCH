@@ -2,16 +2,18 @@ import csv
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import Count, ProtectedError, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 
 from usuarios.models import registrar
 from usuarios.permissoes import exige
 
-from .forms import CategoriaForm, ItemForm, MovimentacaoForm
-from .models import Categoria, Item, Movimentacao
+from .forms import CategoriaForm, ItemForm, MovimentacaoForm, PerdaForm
+from .models import Categoria, Item, Movimentacao, Perda
 
 
 # ---------- funções de apoio (servem para itens, categorias e movimentações) ----------
@@ -137,13 +139,9 @@ def categoria_excluir(request, pk):
 
 # ---------- movimentações ----------
 
-@login_required(login_url='login')
-def movimentacoes(request):
-    q = request.GET.get('q', '').strip()
-    campo = request.GET.get('campo', 'todos')
-    ordem = request.GET.get('ordem', 'recentes')
-
-    registros = Movimentacao.objects.select_related('item', 'item__categoria', 'emprestimo')
+def _movimentacoes_filtradas(q, campo, ordem):
+    registros = Movimentacao.objects.select_related(
+        'item', 'item__categoria', 'emprestimo', 'registrado_por')
 
     if q:
         filtros = {
@@ -156,11 +154,42 @@ def movimentacoes(request):
         else:
             registros = registros.filter(filtros['item'] | filtros['categoria'] | filtros['pessoa'])
 
-    registros = registros.order_by('data_hora' if ordem == 'antigas' else '-data_hora')
+    return registros.order_by('data_hora' if ordem == 'antigas' else '-data_hora')
+
+
+@login_required(login_url='login')
+def movimentacoes(request):
+    q = request.GET.get('q', '').strip()
+    campo = request.GET.get('campo', 'todos')
+    ordem = request.GET.get('ordem', 'recentes')
 
     return render(request, 'itens/movimentacoes.html', {
-        'movimentacoes': registros, 'q': q, 'campo': campo, 'ordem': ordem,
+        'movimentacoes': _movimentacoes_filtradas(q, campo, ordem),
+        'q': q, 'campo': campo, 'ordem': ordem,
     })
+
+
+@login_required(login_url='login')
+def exportar_movimentacoes(request):
+    registros = _movimentacoes_filtradas(request.GET.get('q', '').strip(),
+                                         request.GET.get('campo', 'todos'),
+                                         request.GET.get('ordem', 'recentes'))
+
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="movimentacoes_labmaker.csv"'
+    response.write('\ufeff')  # BOM para o Excel abrir a acentuação corretamente
+
+    writer = csv.writer(response, delimiter=';')
+    writer.writerow(['Data/Hora', 'Item', 'Categoria', 'Qtd.', 'Tipo', 'Pessoa',
+                     'Devolução prevista', 'Situação', 'Registrado por'])
+    for m in registros:
+        responsavel = (m.registrado_por.get_full_name() or m.registrado_por.username) if m.registrado_por else ''
+        writer.writerow([
+            timezone.localtime(m.data_hora).strftime('%d/%m/%Y %H:%M'), m.item.nome, m.item.categoria.nome,
+            m.quantidade, m.get_tipo_display(), m.pessoa,
+            m.data_prevista.strftime('%d/%m/%Y') if m.data_prevista else '', m.situacao, responsavel,
+        ])
+    return response
 
 
 @exige('registrar_movimentacao')
@@ -174,7 +203,9 @@ def movimentacao_nova(request):
 
     form = MovimentacaoForm(request.POST or None, initial=inicial)
     if request.method == 'POST' and form.is_valid():
-        mov = form.save()
+        mov = form.save(commit=False)
+        mov.registrado_por = request.user
+        mov.save()
         if mov.tipo == 'S':
             texto = f'{mov.quantidade}x {mov.item.nome} emprestado(s) a {mov.emprestado_a} (prazo de {mov.prazo_dias} dias).'
             registrar(request.user, 'EMPRESTIMO', texto)
@@ -199,4 +230,57 @@ def movimentacao_editar(request, pk):
 def movimentacao_excluir(request, pk):
     mov = get_object_or_404(Movimentacao, pk=pk)
     return _excluir(request, mov, f'movimentação de {mov.quantidade}x {mov.item.nome}', 'movimentacoes',
-                    'Este empréstimo já tem devoluções registradas. Exclua as devoluções primeiro.')
+                    'Este empréstimo já tem devoluções ou perdas registradas. Remova-as primeiro.')
+
+
+# ---------- perdas (RF11) ----------
+
+@login_required(login_url='login')
+def perdas(request):
+    lista = Perda.objects.select_related('item', 'emprestimo', 'usuario')
+    return render(request, 'itens/perdas.html', {'perdas': lista})
+
+
+@exige('registrar_perda')
+def perda_nova(request):
+    inicial = {}
+    emprestimo = request.GET.get('emprestimo', '')  # atalho da lista de movimentações
+    if emprestimo.isdigit():
+        saida = Movimentacao.objects.filter(pk=emprestimo, tipo='S').first()
+        if saida and saida.pendente > 0:
+            inicial = {'emprestimo': saida.pk, 'quantidade': saida.pendente}
+
+    form = PerdaForm(request.POST or None, initial=inicial)
+    if request.method == 'POST' and form.is_valid():
+        with transaction.atomic():
+            perda = form.save(commit=False)
+            perda.usuario = request.user
+            perda.save()
+            item = perda.item
+            item.quantidade_total -= perda.quantidade  # perda definitiva: sai do total e do disponível
+            item.save()
+        texto = f'Perda de {perda.quantidade}x {item.nome} registrada.'
+        registrar(request.user, 'PERDA', f'{texto} Justificativa: {perda.justificativa}')
+        messages.success(request, texto)
+        return redirect('perdas')
+    return render(request, 'form.html', {
+        'form': form, 'titulo': 'Registrar perda', 'voltar': reverse('perdas')})
+
+
+@exige('registrar_perda')
+def perda_desfazer(request, pk):
+    """Item encontrado depois (UC11/FA1): remove a perda e devolve as unidades ao estoque."""
+    perda = get_object_or_404(Perda, pk=pk)
+    nome = f'perda de {perda.quantidade}x {perda.item.nome}'
+    if request.method == 'POST':
+        with transaction.atomic():
+            item = perda.item
+            quantidade = perda.quantidade
+            perda.delete()
+            item.quantidade_total += quantidade
+            item.save()
+        registrar(request.user, 'ATUALIZACAO', f'Desfez {nome} (item encontrado).')
+        messages.success(request, f'Desfeito: {nome}.')
+        return redirect('perdas')
+    return render(request, 'confirmar.html', {
+        'nome': nome, 'voltar': reverse('perdas'), 'acao': 'desfazer', 'rotulo': 'Desfazer perda'})

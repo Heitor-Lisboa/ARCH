@@ -12,6 +12,10 @@
         {% if perm.registrar_movimentacao %}
         <a href="{% url 'movimentacao_nova' %}" class="btn-download"><i class="fa-solid fa-plus"></i> Cadastrar movimentação</a>
         {% endif %}
+        <a href="{% url 'perdas' %}" class="btn-secondary"><i class="fa-solid fa-triangle-exclamation"></i> Perdas</a>
+        <a href="{% url 'exportar_movimentacoes' %}?q={{ q|urlencode }}&campo={{ campo }}&ordem={{ ordem }}" class="btn-secondary">
+            <i class="fa-solid fa-file-excel"></i> Baixar tabela
+        </a>
     </div>
 
     <form method="GET" action="{% url 'movimentacoes' %}" class="filtros-form">
@@ -48,6 +52,7 @@
                 <th>Data/Hora</th>
                 <th>Devolução prevista</th>
                 <th>Situação</th>
+                <th>Registrado por</th>
                 {% if perm.registrar_movimentacao %}<th>Ações</th>{% endif %}
             </tr>
         </thead>
@@ -70,14 +75,18 @@
                         <span class="status-tag status-late">Atrasado {{ mov.dias_atraso }} dia{{ mov.dias_atraso|pluralize }}</span>
                     {% elif mov.situacao == 'Em dia' %}
                         <span class="status-tag status-loaned">Em dia</span>
+                    {% elif mov.situacao == 'Perdido' %}
+                        <span class="status-tag status-repair">Perdido</span>
                     {% elif mov.situacao == 'Devolvido' %}
                         <span class="status-tag status-in-stock">Devolvido</span>
                     {% else %}—{% endif %}
                 </td>
+                <td>{% if mov.registrado_por %}{{ mov.registrado_por.get_full_name|default:mov.registrado_por.username }}{% else %}—{% endif %}</td>
                 {% if perm.registrar_movimentacao %}
                 <td class="row-actions">
                     {% if mov.pendente > 0 %}
                     <a href="{% url 'movimentacao_nova' %}?devolver={{ mov.pk }}" title="Registrar devolução"><i class="fa-solid fa-rotate-left"></i></a>
+                    {% if perm.registrar_perda %}<a href="{% url 'perda_nova' %}?emprestimo={{ mov.pk }}" title="Registrar perda"><i class="fa-solid fa-triangle-exclamation"></i></a>{% endif %}
                     {% endif %}
                     <a href="{% url 'movimentacao_editar' mov.pk %}" title="Editar"><i class="fa-solid fa-pen"></i></a>
                     <a href="{% url 'movimentacao_excluir' mov.pk %}" title="Excluir" class="danger"><i class="fa-solid fa-trash"></i></a>
@@ -86,7 +95,7 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="9" style="text-align: center;">Nenhuma movimentação encontrada.</td>
+                <td colspan="10" style="text-align: center;">Nenhuma movimentação encontrada.</td>
             </tr>
             {% endfor %}
         </tbody>

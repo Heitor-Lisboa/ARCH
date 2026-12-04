@@ -14,6 +14,7 @@ from .models import Perfil
 PERMISSOES = {
     'gerenciar_itens': 'BCA',         # cadastrar, editar e remover itens e categorias
     'registrar_movimentacao': 'BC',   # empréstimos e devoluções
+    'registrar_perda': 'BCA',         # registrar e desfazer perdas
     'gerenciar_usuarios': 'C',        # cadastrar, editar e remover usuários
 }
 

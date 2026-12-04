@@ -51,3 +51,17 @@ document.addEventListener('DOMContentLoaded', function () {
     tipo.addEventListener('change', atualizar);
     atualizar();
 });
+
+// 3) Perda: se um empréstimo foi escolhido, o item vem dele e o campo "Item" some
+document.addEventListener('DOMContentLoaded', function () {
+    const emprestimo = document.getElementById('id_emprestimo');
+    const campoItem = document.getElementById('campo-item');
+    if (!emprestimo || !campoItem || document.getElementById('id_tipo')) return;
+
+    function atualizar() {
+        campoItem.hidden = emprestimo.value !== '';
+    }
+
+    emprestimo.addEventListener('change', atualizar);
+    atualizar();
+});

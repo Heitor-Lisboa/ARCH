@@ -1,0 +1,363 @@
+[
+  {
+    "model": "auth.user",
+    "pk": 1,
+    "fields": {
+      "password": "!xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "last_login": null,
+      "is_superuser": true,
+      "username": "admin",
+      "first_name": "Administrador",
+      "last_name": "ARCH",
+      "email": "admin@arch.local",
+      "is_staff": true,
+      "is_active": true,
+      "date_joined": "2026-11-10T08:00:00-03:00",
+      "groups": [],
+      "user_permissions": []
+    }
+  },
+  {
+    "model": "usuarios.perfil",
+    "pk": 1,
+    "fields": {
+      "user": 1,
+      "tipo": "C",
+      "matricula": "ADMIN"
+    }
+  },
+  {
+    "model": "itens.categoria",
+    "pk": 3,
+    "fields": {
+      "nome": "Microcontroladores",
+      "descricao": "Placas Arduino e ESP",
+      "criada_em": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "itens.categoria",
+    "pk": 4,
+    "fields": {
+      "nome": "Sensores e módulos",
+      "descricao": "Sensores, displays e módulos de comunicação",
+      "criada_em": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "itens.categoria",
+    "pk": 5,
+    "fields": {
+      "nome": "Componentes",
+      "descricao": "Jumpers, protoboards, resistores e LEDs",
+      "criada_em": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "itens.item",
+    "pk": 6,
+    "fields": {
+      "codigo": "ITM-0006",
+      "nome": "Arduino Uno",
+      "descricao": "Com cabo USB",
+      "quantidade_total": 5,
+      "quantidade_disponivel": 3,
+      "status": "ESTOQUE",
+      "categoria": 3,
+      "criado_em": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "itens.item",
+    "pk": 8,
+    "fields": {
+      "codigo": "ITM-0008",
+      "nome": "ESP32",
+      "descricao": "Wi-Fi e Bluetooth",
+      "quantidade_total": 6,
+      "quantidade_disponivel": 5,
+      "status": "ESTOQUE",
+      "categoria": 3,
+      "criado_em": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "itens.item",
+    "pk": 9,
+    "fields": {
+      "codigo": "ITM-0009",
+      "nome": "ESP8266",
+      "descricao": "",
+      "quantidade_total": 3,
+      "quantidade_disponivel": 2,
+      "status": "ESTOQUE",
+      "categoria": 3,
+      "criado_em": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "itens.item",
+    "pk": 10,
+    "fields": {
+      "codigo": "ITM-0010",
+      "nome": "Sensor ultrassônico HC-SR04",
+      "descricao": "",
+      "quantidade_total": 8,
+      "quantidade_disponivel": 8,
+      "status": "ESTOQUE",
+      "categoria": 4,
+      "criado_em": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "itens.item",
+    "pk": 13,
+    "fields": {
+      "codigo": "ITM-0013",
+      "nome": "Protoboard 830 pontos",
+      "descricao": "",
+      "quantidade_total": 7,
+      "quantidade_disponivel": 7,
+      "status": "ESTOQUE",
+      "categoria": 5,
+      "criado_em": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "itens.movimentacao",
+    "pk": 1,
+    "fields": {
+      "item": 6,
+      "quantidade": 2,
+      "tipo": "S",
+      "emprestado_a": "Ana Beatriz Lima (20241100123)",
+      "prazo_dias": 30,
+      "data_prevista": "2026-12-31",
+      "emprestimo": null,
+      "data_hora": "2026-12-01T14:20:00-03:00",
+      "registrado_por": 1
+    }
+  },
+  {
+    "model": "itens.movimentacao",
+    "pk": 2,
+    "fields": {
+      "item": 8,
+      "quantidade": 1,
+      "tipo": "S",
+      "emprestado_a": "Carlos Eduardo Alves (20241100456)",
+      "prazo_dias": 7,
+      "data_prevista": "2026-11-24",
+      "emprestimo": null,
+      "data_hora": "2026-11-17T14:20:00-03:00",
+      "registrado_por": 1
+    }
+  },
+  {
+    "model": "itens.movimentacao",
+    "pk": 3,
+    "fields": {
+      "item": 9,
+      "quantidade": 2,
+      "tipo": "S",
+      "emprestado_a": "Sofia Almeida (20241100777)",
+      "prazo_dias": 30,
+      "data_prevista": "2026-12-24",
+      "emprestimo": null,
+      "data_hora": "2026-11-24T10:05:00-03:00",
+      "registrado_por": 1
+    }
+  },
+  {
+    "model": "itens.movimentacao",
+    "pk": 4,
+    "fields": {
+      "item": 10,
+      "quantidade": 3,
+      "tipo": "S",
+      "emprestado_a": "Rafael Nogueira (20241100321)",
+      "prazo_dias": 30,
+      "data_prevista": "2026-12-29",
+      "emprestimo": null,
+      "data_hora": "2026-11-29T14:20:00-03:00",
+      "registrado_por": 1
+    }
+  },
+  {
+    "model": "itens.movimentacao",
+    "pk": 5,
+    "fields": {
+      "item": 10,
+      "quantidade": 3,
+      "tipo": "E",
+      "emprestado_a": "",
+      "prazo_dias": null,
+      "data_prevista": null,
+      "emprestimo": 4,
+      "data_hora": "2026-12-01T16:05:00-03:00",
+      "registrado_por": 1
+    }
+  },
+  {
+    "model": "itens.perda",
+    "pk": 1,
+    "fields": {
+      "item": 9,
+      "emprestimo": 3,
+      "quantidade": 1,
+      "justificativa": "Queimou durante teste de bancada (curto-circuito).",
+      "usuario": 1,
+      "data_hora": "2026-11-26T11:15:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 1,
+    "fields": {
+      "usuario": 1,
+      "acao": "LOGIN",
+      "descricao": "Entrou no sistema.",
+      "data_hora": "2026-11-10T08:05:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 2,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Categoria Microcontroladores cadastrada.",
+      "data_hora": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 3,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Categoria Sensores e módulos cadastrada.",
+      "data_hora": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 4,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Categoria Componentes cadastrada.",
+      "data_hora": "2026-11-10T09:00:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 5,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Item Arduino Uno cadastrado.",
+      "data_hora": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 6,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Item ESP32 cadastrado.",
+      "data_hora": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 7,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Item ESP8266 cadastrado.",
+      "data_hora": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 8,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Item Sensor ultrassônico HC-SR04 cadastrado.",
+      "data_hora": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 9,
+    "fields": {
+      "usuario": 1,
+      "acao": "CADASTRO",
+      "descricao": "Item Protoboard 830 pontos cadastrado.",
+      "data_hora": "2026-11-10T09:30:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 10,
+    "fields": {
+      "usuario": 1,
+      "acao": "EMPRESTIMO",
+      "descricao": "1x ESP32 emprestado(s) a Carlos Eduardo Alves (20241100456) (prazo de 7 dias).",
+      "data_hora": "2026-11-17T14:20:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 11,
+    "fields": {
+      "usuario": 1,
+      "acao": "EMPRESTIMO",
+      "descricao": "2x ESP8266 emprestado(s) a Sofia Almeida (20241100777) (prazo de 30 dias).",
+      "data_hora": "2026-11-24T10:05:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 12,
+    "fields": {
+      "usuario": 1,
+      "acao": "PERDA",
+      "descricao": "Perda de 1x ESP8266 registrada. Justificativa: Queimou durante teste de bancada (curto-circuito).",
+      "data_hora": "2026-11-26T11:15:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 13,
+    "fields": {
+      "usuario": 1,
+      "acao": "EMPRESTIMO",
+      "descricao": "3x Sensor ultrassônico HC-SR04 emprestado(s) a Rafael Nogueira (20241100321) (prazo de 30 dias).",
+      "data_hora": "2026-11-29T14:20:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 14,
+    "fields": {
+      "usuario": 1,
+      "acao": "EMPRESTIMO",
+      "descricao": "2x Arduino Uno emprestado(s) a Ana Beatriz Lima (20241100123) (prazo de 30 dias).",
+      "data_hora": "2026-12-01T14:20:00-03:00"
+    }
+  },
+  {
+    "model": "usuarios.historico",
+    "pk": 15,
+    "fields": {
+      "usuario": 1,
+      "acao": "DEVOLUCAO",
+      "descricao": "3x Sensor ultrassônico HC-SR04 devolvido(s) por Rafael Nogueira (20241100321).",
+      "data_hora": "2026-12-01T16:05:00-03:00"
+    }
+  }
+]
