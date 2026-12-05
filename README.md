@@ -9,29 +9,28 @@ O projeto é dividido em aplicativos, cada um com uma responsabilidade própria:
 | App | Responsabilidade |
 | ------------ | ---------------------------------------------------------------------------------------------------------------- |
 | usuarios | Cuida da autenticação e do cadastro de usuários moderadores |
-| itens | Gerencia o estoque: cadastrar, editar, remover e consultar itens |
-| emprestimos | Cuida de empréstimos, devoluções, prazos, alertas e registro de perdas (RF07 a RF11) — planejado, ainda não implementado |
+| itens | Estoque (itens e categorias), empréstimos, devoluções, prazos, perdas e alertas de atraso (RF03 a RF11) |
 
-O `emprestimos` foi definido como um app separado de `itens` porque um empréstimo se relaciona a várias outras referências além do próprio item (pessoa, prazo, status, registro de perda), e não só ao estoque. O histórico de movimentações (RF12) ainda não tem uma definição de onde vai morar.
+As movimentações (empréstimos e devoluções) ficam no app `itens`, junto do estoque, porque cada uma altera a quantidade disponível de um item. O histórico de movimentações e de atividades (RF12) fica no app `usuarios` (modelo `Historico`) e é gravado pela função `registrar()` sempre que algo acontece no sistema.
 
 Desenvolvido por Heitor Lisboa dos Santos, Gabriel Endrel da Silva, Pedro Jerônimo Mendonça da Silva e Kaiser Silva de Oliveira.
 
-## Funcionalidades previstas
+## Funcionalidades
 
 | Código | Requisito | Status |
 | ------ | ------------------------------------------------------------------------------------ | ------------------------------------- |
-| RF01 | Cadastro de usuários (bolsista, coordenador de laboratório ou usuário autorizado) | Em desenvolvimento (app `usuarios`) |
-| RF02 | Autenticação de usuários por credenciais cadastradas | Em desenvolvimento (app `usuarios`) |
-| RF03 | Cadastro de itens no estoque (nome, descrição, quantidade, categoria) | Em desenvolvimento (app `itens`) |
-| RF04 | Atualização das informações de itens cadastrados | Em desenvolvimento (app `itens`) |
-| RF05 | Remoção de itens do sistema | Em desenvolvimento (app `itens`) |
-| RF06 | Consulta e busca de itens disponíveis no estoque | Em desenvolvimento (app `itens`) |
-| RF07 | Registro de empréstimos, com item, responsável e data de retirada | Planejado (app `emprestimos`) |
-| RF08 | Registro de devoluções, com data de devolução | Planejado (app `emprestimos`) |
-| RF09 | Prazo limite de devolução para cada item emprestado | Planejado (app `emprestimos`) |
-| RF10 | Alertas quando o prazo de devolução é ultrapassado | Planejado (app `emprestimos`) |
-| RF11 | Registro de itens perdidos ou não devolvidos | Planejado (app `emprestimos`) |
-| RF12 | Histórico das movimentações e atividades dos usuários | Planejado |
+| RF01 | Cadastro de usuários (bolsista, coordenador de laboratório ou usuário autorizado) | Implementado (tela Autorizados) |
+| RF02 | Autenticação de usuários por credenciais cadastradas | Implementado (login e logout) |
+| RF03 | Cadastro de itens no estoque (nome, descrição, quantidade, categoria) | Implementado (tela Estoque) |
+| RF04 | Atualização das informações de itens cadastrados | Implementado |
+| RF05 | Remoção de itens do sistema | Implementado |
+| RF06 | Consulta e busca de itens disponíveis no estoque | Implementado (busca por nome ou ID, filtro por categoria, CSV) |
+| RF07 | Registro de empréstimos, com item, responsável e data de retirada | Implementado (tela Movimentações) |
+| RF08 | Registro de devoluções, com data de devolução | Implementado (inclusive devolução parcial) |
+| RF09 | Prazo limite de devolução para cada item emprestado | Implementado (5, 7, 10, 15 ou 30 dias) |
+| RF10 | Alertas quando o prazo de devolução é ultrapassado | Implementado (sino de notificações) |
+| RF11 | Registro de itens perdidos ou não devolvidos | Implementado (tela Perdas, com justificativa obrigatória) |
+| RF12 | Histórico das movimentações e atividades dos usuários | Implementado (lista de Movimentações e Histórico no `/admin`) |
 
 ## Regras de negócio
 
@@ -49,7 +48,7 @@ Desenvolvido por Heitor Lisboa dos Santos, Gabriel Endrel da Silva, Pedro Jerôn
 - Django
 - HTML e CSS
 - JavaScript
-- SQLite (ambiente de desenvolvimento) / MySQL (planejado para produção, no DataCenter do campus)
+- SQLite (banco que acompanha o Django)
 - python-dotenv
 
 ## Estrutura do projeto
@@ -62,30 +61,28 @@ ARCH/
 ├── .env.example # Modelo do .env (vai para o GitHub)
 ├── .gitignore
 ├── requirements.txt
+├── dados.json # Dump com dados fictícios de demonstração
 ├── setup/ # Configurações do projeto
 │ ├── settings.py
 │ ├── urls.py
 │ ├── asgi.py
 │ └── wsgi.py
-├── itens/ # App de itens do estoque
+├── itens/ # App do estoque, movimentações, perdas e alertas
 │ ├── models.py
 │ ├── views.py
+│ ├── forms.py
+│ ├── admin.py
 │ ├── urls.py
 │ └── migrations/
-├── emprestimos/ # App de empréstimos, devoluções e perdas (planejado)
+├── usuarios/ # App de usuários, permissões e histórico
 │ ├── models.py
 │ ├── views.py
-│ ├── urls.py
-│ └── migrations/
-├── usuarios/ # App de usuários
-│ ├── models.py
-│ ├── views.py
+│ ├── permissoes.py
 │ ├── urls.py
 │ └── migrations/
 ├── templates/ # Arquivos HTML
 │ ├── base.html
 │ ├── itens/
-│ ├── emprestimos/
 │ └── usuarios/
 └── static/
 └── css/
@@ -177,7 +174,6 @@ Copie a chave impressa no terminal e cole no arquivo, sem aspas e sem espaços:
 
 ```
 SECRET_KEY=<chave-gerada-no-passo-anterior>
-DEBUG=True
 ```
 
 ### 7. Crie o banco de dados
@@ -188,7 +184,29 @@ O arquivo `db.sqlite3` também não vai para o GitHub. Cada máquina cria o seu 
 python manage.py migrate
 ```
 
-### 8. Rode o projeto
+### 8. Carregue os dados de demonstração (opcional)
+
+O arquivo `dados.json`, na raiz do projeto, é um dump com categorias, itens, empréstimos (em dia, atrasado e devolvido), uma perda justificada e o histórico correspondente, para testar o sistema sem cadastrar tudo à mão. Com o banco já criado no passo 7:
+
+```
+python manage.py loaddata dados.json
+```
+
+> **Aviso:** todos os dados do `dados.json` (nomes de pessoas, matrículas, e-mails, itens e movimentações) são **fictícios**, criados apenas para teste e demonstração. Nenhum deles corresponde a pessoas reais.
+
+O dump não contém senhas utilizáveis. Para entrar no sistema, crie o seu próprio acesso:
+
+```
+python manage.py createsuperuser
+```
+
+Para gerar um dump novo a partir do seu banco local:
+
+```
+python manage.py dumpdata auth.user usuarios itens --indent 2 --output dados.json
+```
+
+### 9. Rode o projeto
 
 ```
 python manage.py runserver
@@ -196,41 +214,21 @@ python manage.py runserver
 
 Acesse `http://localhost:8000/` no navegador.
 
-## Como manter o projeto atualizado
 
-Sempre comece o trabalho buscando as mudanças que os colegas enviaram:
-
-```
-git pull
-```
-
-Depois de alterar o código, envie as mudanças:
-
-```
-git add .
-git commit -m "descrição do que foi feito"
-git pull
-git push
-```
-
-O `git pull` antes do `git push` evita conflitos: se alguém já enviou mudanças, o Git baixa e tenta juntar tudo.
 
 | Erro | Causa | Solução |
-| --------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
-| `SECRET_KEY must not be empty` | Arquivo `.env` não foi criado ou está vazio | Refazer os passos 4 a 6 |
+| -------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
+|`Defina SECRET_KEY no arquivo .env` | Arquivo `.env` não foi criado ou a `SECRET_KEY` está vazia | Refazer os passos 4 a 6 |
 | Comando `manage.py` não é reconhecido | Ambiente virtual não está ativado | Verificar se o terminal mostra `(venv)` no início da linha |
 | Página 404 no navegador | URL digitada não corresponde a nenhuma rota | Conferir os caminhos no `urls.py` de cada app |
 
-## Roadmap
+## Próximos passos
 
-- [ ] Implementar o app `emprestimos`: empréstimos, devoluções e prazos (RF07 a RF09)
-- [ ] Implementar o registro de perdas no app `emprestimos` (RF11)
-- [ ] Implementar a emissão de alertas de atraso no app `emprestimos` (RF10)
-- [ ] Definir e implementar o histórico centralizado de movimentações (RF12)
-- [ ] Configurar a conexão com o banco de dados MySQL para produção
-- [ ] Implementar o controle de permissões por tipo de usuário (Bolsista, Coordenador, Autorizado)
-- [ ] Escrever testes automatizados para as regras de negócio
-- [ ] Finalizar os templates de interface conforme os protótipos de tela
+- [x] Empréstimos, devoluções e prazos (RF07 a RF09)
+- [x] Registro de perdas com justificativa (RF11)
+- [x] Alertas de atraso (RF10) e histórico de movimentações (RF12)
+- [x] Controle de permissões por tipo de usuário (Bolsista, Coordenador, Autorizado)
+- [ ] Notificação de atraso por e-mail
 
 ## Equipe
 

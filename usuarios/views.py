@@ -1,12 +1,18 @@
+import csv
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.text import slugify
 
 from .forms import UsuarioForm
-from .models import registrar
+from .models import Historico, registrar
 from .permissoes import exige, nome_do_tipo
 
 User = get_user_model()
@@ -96,3 +102,49 @@ def usuario_excluir(request, pk):
         messages.success(request, f'Removido: {nome}.')
         return redirect('usuarios')
     return render(request, 'confirmar.html', {'nome': nome, 'voltar': reverse('usuarios')})
+
+
+# Períodos do botão "Baixar logs" (valor do campo -> quantidade de dias). "todos" não tem limite.
+PERIODOS = {'1': 1, '7': 7, '15': 15, '30': 30, '180': 180, '365': 365}
+
+
+def _csv_historico(registros, arquivo, com_usuario):
+    """Monta a planilha (CSV, abre no Excel) com as linhas do histórico."""
+    response = HttpResponse(content_type='text/csv; charset=utf-8')
+    response['Content-Disposition'] = f'attachment; filename="{arquivo}"'
+    response.write('\ufeff')  # BOM para o Excel abrir a acentuação corretamente
+
+    writer = csv.writer(response, delimiter=';')
+    cabecalho = ['Data/Hora', 'Ação', 'Descrição']
+    if com_usuario:
+        cabecalho.insert(1, 'Usuário')
+    writer.writerow(cabecalho)
+
+    for h in registros:
+        linha = [timezone.localtime(h.data_hora).strftime('%d/%m/%Y %H:%M:%S'), h.get_acao_display(), h.descricao]
+        if com_usuario:
+            u = h.usuario
+            nome = (f'{u.first_name} ({u.username})' if u.first_name else u.username) if u else '—'
+            linha.insert(1, nome)
+        writer.writerow(linha)
+    return response
+
+
+@exige('gerenciar_usuarios')
+def usuario_historico_exportar(request, pk):
+    """Histórico de um usuário, desde sempre (RF12)."""
+    user = get_object_or_404(User, pk=pk)
+    return _csv_historico(user.historico.all(), f'historico_{slugify(user.username) or user.pk}.csv', False)
+
+
+@exige('gerenciar_usuarios')
+def historico_exportar(request):
+    """Histórico de todos os usuários, no período escolhido (1, 7, 15, 30 dias, 6 meses, 1 ano ou tudo)."""
+    periodo = request.GET.get('periodo', 'todos')
+    registros = Historico.objects.select_related('usuario')
+    if periodo != 'todos':
+        if periodo not in PERIODOS:
+            messages.error(request, 'Período inválido.')
+            return redirect('usuarios')
+        registros = registros.filter(data_hora__gte=timezone.now() - timedelta(days=PERIODOS[periodo]))
+    return _csv_historico(registros, f'historico_labmaker_{periodo}.csv', True)

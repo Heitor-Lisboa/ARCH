@@ -151,3 +151,11 @@
 .placeholder-box p {
     color: var(--text-muted);
 }
+
+/* Botões da barra de ferramentas (cadastrar usuário e baixar logs) */
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
