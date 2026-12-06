@@ -221,5 +221,7 @@ class Perda(models.Model):
 
 # Qualquer criação, edição ou exclusão de movimentação recalcula o estoque do item.
 @receiver([post_save, post_delete], sender=Movimentacao)
-def recalcular_estoque(sender, instance, **kwargs):
+def recalcular_estoque(sender, instance, raw=False, **kwargs):
+    if raw:  # carregando um dump (loaddata): o banco ainda está incompleto e o estoque já vem calculado no arquivo
+        return
     Item.objects.get(pk=instance.item_id).save()
