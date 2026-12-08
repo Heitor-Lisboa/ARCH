@@ -38,7 +38,7 @@
             {% csrf_token %}
 
             <div class="login-field">
-                <label for="username">Usuário</label>
+                <label for="username">Usuário <span class="obrigatorio">*</span></label>
                 <div class="login-input-group">
                     <i class="fa-solid fa-user"></i>
                     <input type="text" id="username" name="username" placeholder="Digite seu usuário" required autofocus>
@@ -46,7 +46,7 @@
             </div>
 
             <div class="login-field">
-                <label for="password">Senha</label>
+                <label for="password">Senha <span class="obrigatorio">*</span></label>
                 <div class="login-input-group">
                     <i class="fa-solid fa-lock"></i>
                     <input type="password" id="password" name="password" placeholder="Digite sua senha" required>
@@ -65,8 +65,6 @@
                 <i class="fa-solid fa-right-to-bracket"></i> Entrar
             </button>
         </form>
-
-        <p class="login-footer">ARCH - Sistema de Estoque do LabMAKER (IFRN/SGA)</p>
     </div>
 
     <script src="{% static 'js/usuarios.js' %}"></script>

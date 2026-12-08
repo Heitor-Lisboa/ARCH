@@ -61,6 +61,9 @@ class MovimentacaoForm(forms.ModelForm):
         self.fields['tipo'].choices = [('S', 'Saída (empréstimo)'), ('E', 'Entrada (devolução)')]
         self.fields['tipo'].initial = 'S'
         self.fields['item'].required = False
+        # Obrigatórios conforme o tipo (a tela mostra só os do tipo escolhido): serve apenas para exibir o asterisco
+        for nome in ('item', 'emprestado_a', 'prazo_dias', 'emprestimo'):
+            self.fields[nome].obrigatorio = True
         self.fields['item'].empty_label = 'Selecione o item'
         self.fields['item'].queryset = Item.objects.order_by('nome')
         self.fields['prazo_dias'].initial = 7

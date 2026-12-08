@@ -21,9 +21,9 @@
 <body>
     <div class="app-container">
         <aside class="sidebar">
-            <div class="brand">
+            <a href="{% url 'home' %}" class="brand" style="text-decoration: none;" title="Menu inicial">
                 <h1>ARCH</h1>
-            </div>
+            </a>
 
             <div class="sidebar-search">
                 <i class="fa-solid fa-magnifying-glass"></i>
@@ -41,7 +41,7 @@
                     <li class="{% if '/itens/' in request.path and '/movimentacoes' not in request.path %}active{% endif %}">
                         <a href="{% url 'estoque' %}"><i class="fa-solid fa-box"></i> <span>Estoque</span></a>
                     </li>
-                    <li class="{% if '/usuarios/' in request.path %}active{% endif %}">
+                    <li class="{% if '/usuarios/' in request.path and '/usuarios/perfil' not in request.path %}active{% endif %}">
                         <a href="{% url 'usuarios' %}"><i class="fa-solid fa-user-shield"></i> <span>Autorizados</span></a>
                     </li>
                 </ul>
@@ -91,9 +91,9 @@
                     <a href="{% url 'logout' %}" class="btn-icon" title="Sair">
                         <i class="fa-solid fa-right-from-bracket"></i>
                     </a>
-                    <div class="avatar" title="{{ user.first_name|default:user.username }} - {{ tipo_usuario }}">
+                    <a href="{% url 'perfil' %}" class="avatar" title="{{ user.first_name|default:user.username }} - {{ tipo_usuario }}">
                         <i class="fa-solid fa-user"></i>
-                    </div>
+                    </a>
                 </div>
             </header>
 

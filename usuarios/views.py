@@ -2,7 +2,7 @@ import csv
 from datetime import timedelta
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -86,6 +86,21 @@ def usuario_editar(request, pk):
         return redirect('usuarios')
     return render(request, 'form.html', {
         'form': form, 'titulo': f'Editar usuário: {user.username}', 'voltar': reverse('usuarios')})
+
+
+@login_required
+def perfil(request):
+    """Qualquer usuário edita os próprios dados (o formulário trava tipo e conta ativa)."""
+    eu = User.objects.get(pk=request.user.pk)
+    form = UsuarioForm(request.POST or None, usuario=eu, logado=eu)
+    if request.method == 'POST' and form.is_valid():
+        user = form.salvar()
+        if form.cleaned_data['senha']:
+            update_session_auth_hash(request, user)  # trocar a senha não desloga o usuário
+        registrar(request.user, 'ATUALIZACAO', f'Usuário {user.username} atualizou o próprio perfil.')
+        messages.success(request, 'Seus dados foram atualizados.')
+        return redirect('home')
+    return render(request, 'form.html', {'form': form, 'titulo': 'Meu perfil', 'voltar': reverse('home')})
 
 
 @exige('gerenciar_usuarios')
