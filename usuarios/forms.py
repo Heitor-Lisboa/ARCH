@@ -8,13 +8,15 @@ from .permissoes import tipo_do_usuario
 
 User = get_user_model()
 
+DOMINIOS_EMAIL = ('@escolar.ifrn.edu.br', '@academico.ifrn.edu.br')
+
 
 class UsuarioForm(forms.Form):
     """Cadastro e edição de usuário. Na edição, deixe a senha em branco para mantê-la."""
     nome = forms.CharField(label='Nome', max_length=150)
     username = forms.CharField(label='Login', max_length=150)
     email = forms.EmailField(label='E-mail')
-    matricula = forms.CharField(label='Matrícula', max_length=30, required=False)
+    matricula = forms.CharField(label='Matrícula', max_length=30)
     tipo = forms.ChoiceField(label='Tipo de usuário', choices=Perfil.TIPOS)
     ativo = forms.BooleanField(label='Conta ativa', required=False, initial=True)
     senha = forms.CharField(label='Senha', widget=forms.PasswordInput, required=False)
@@ -56,6 +58,8 @@ class UsuarioForm(forms.Form):
 
     def clean_email(self):
         email = self.cleaned_data['email'].strip()
+        if not email.lower().endswith(DOMINIOS_EMAIL):
+            raise ValidationError('Use um e-mail institucional (@escolar.ifrn.edu.br ou @academico.ifrn.edu.br).')
         if self._ja_existe(email__iexact=email):
             raise ValidationError('Já existe um usuário com esse e-mail.')
         return email

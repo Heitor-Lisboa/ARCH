@@ -30,11 +30,12 @@ Desenvolvido por Heitor Lisboa dos Santos, Gabriel Endrel da Silva, Pedro Jerôn
 | RF09 | Prazo limite de devolução para cada item emprestado | Implementado (5, 7, 10, 15 ou 30 dias) |
 | RF10 | Alertas quando o prazo de devolução é ultrapassado | Implementado (sino de notificações) |
 | RF11 | Registro de itens perdidos ou não devolvidos | Implementado (tela Perdas, com justificativa obrigatória) |
-| RF12 | Histórico das movimentações e atividades dos usuários | Implementado (lista de Movimentações e Histórico no `/admin`) |
+| RF12 | Histórico das movimentações e atividades dos usuários | Implementado (lista de Movimentações, Histórico no `/admin` e planilha do histórico por usuário ou de todos, por período, na tela Autorizados) |
 
 ## Regras de negócio
 
 - Acesso ao sistema restrito a usuários moderadores (bolsistas, coordenadores de laboratório ou outros usuários autorizados).
+- Todo usuário cadastrado precisa de matrícula e de e-mail institucional (`@escolar.ifrn.edu.br` ou `@academico.ifrn.edu.br`).
 - Um item só pode ser emprestado se houver quantidade disponível em estoque.
 - Todo item emprestado tem um prazo máximo de devolução, definido no momento do empréstimo.
 - Todo item emprestado deve ser devolvido e registrado, exceto em casos de perda justificada.
@@ -174,6 +175,7 @@ Copie a chave impressa no terminal e cole no arquivo, sem aspas e sem espaços:
 
 ```
 SECRET_KEY=<chave-gerada-no-passo-anterior>
+DEBUG=True
 ```
 
 ### 7. Crie o banco de dados
@@ -215,10 +217,9 @@ python manage.py runserver
 Acesse `http://localhost:8000/` no navegador.
 
 
-
 | Erro | Causa | Solução |
-| -------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
-|`Defina SECRET_KEY no arquivo .env` | Arquivo `.env` não foi criado ou a `SECRET_KEY` está vazia | Refazer os passos 4 a 6 |
+| --------------------------------------- | --------------------------------------------- | ------------------------------------------------------------ |
+| `Defina SECRET_KEY no arquivo .env` | Arquivo `.env` não foi criado ou a `SECRET_KEY` está vazia | Refazer os passos 4 a 6 |
 | Comando `manage.py` não é reconhecido | Ambiente virtual não está ativado | Verificar se o terminal mostra `(venv)` no início da linha |
 | Página 404 no navegador | URL digitada não corresponde a nenhuma rota | Conferir os caminhos no `urls.py` de cada app |
 
@@ -228,7 +229,7 @@ Acesse `http://localhost:8000/` no navegador.
 - [x] Registro de perdas com justificativa (RF11)
 - [x] Alertas de atraso (RF10) e histórico de movimentações (RF12)
 - [x] Controle de permissões por tipo de usuário (Bolsista, Coordenador, Autorizado)
-- [ ] Notificação de atraso por e-mail
+- [x] Relatórios de estoque, de empréstimos e de histórico em planilha (Excel)
 
 ## Equipe
 
